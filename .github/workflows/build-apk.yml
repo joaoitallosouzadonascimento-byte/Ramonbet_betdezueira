@@ -23,11 +23,9 @@ jobs:
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Aceitar licencas e instalar pacotes
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: "platform-tools,platforms;android-35,build-tools;35.0.0"
+          accept-android-sdk-licenses: true
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -37,7 +35,6 @@ jobs:
       - name: Extrair projeto
         run: |
           unzip -o RamonBet-Android-GitHub.zip -d .
-          ls -la
           cd RamonBet-Android
           gradle assembleDebug
 
@@ -47,4 +44,3 @@ jobs:
           name: RamonBet-APK
           path: RamonBet-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
