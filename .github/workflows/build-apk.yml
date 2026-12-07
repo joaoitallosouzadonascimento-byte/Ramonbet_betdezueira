@@ -7,55 +7,67 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar projeto
+      - name: Baixar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Java
+      - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Localizar Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "ERRO: sdkmanager nao encontrado"
-            ls -R "$ANDROID_HOME/cmdline-tools"
-            exit 1
-          fi
-          echo "SDKMANAGER=$SDKMANAGER"
-          "$SDKMANAGER" --version
-          echo "$SDKMANAGER" > sdkmanager-path.txt
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Instalar componentes Android
+      - name: Aceitar licencas Android
         run: |
-          SDKMANAGER=$(cat sdkmanager-path.txt)
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools"
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-35"
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "build-tools;35.0.0"
+          yes | sdkmanager --licenses || true
+
+      - name: Instalar SDK necessario
+        run: |
+          sdkmanager --install "platform-tools"
+          sdkmanager --install "platforms;android-35"
+          sdkmanager --install "build-tools;35.0.0"
+
+      - name: Verificar arquivo do projeto
+        run: |
+          test -f RamonBet-Android-GitHub.zip
+          unzip -l RamonBet-Android-GitHub.zip
+
+      - name: Extrair projeto
+        run: |
+          unzip -o RamonBet-Android-GitHub.zip -d .
+          test -f RamonBet-Android/settings.gradle
+          test -f RamonBet-Android/app/build.gradle
+          test -f RamonBet-Android/app/src/main/assets/index.html
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Extrair projeto
+      - name: Compilar RamonBet
+        working-directory: RamonBet-Android
         run: |
-          unzip -o RamonBet-Android-GitHub.zip
-          cd RamonBet-Android
-          gradle assembleDebug
+          gradle --no-daemon --stacktrace clean assembleDebug
 
-      - name: Publicar APK
+      - name: Verificar APK
+        run: |
+          test -f RamonBet-Android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh RamonBet-Android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: RamonBet-APK
           path: RamonBet-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
