@@ -25,19 +25,17 @@ jobs:
           java-version: '17'
 
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Aceitar licencas Android
         run: |
-          yes | sdkmanager --licenses || true
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          echo "SDKMANAGER=$SDKMANAGER"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-35"
+          "$SDKMANAGER" --install "build-tools;35.0.0"
 
-      - name: Instalar SDK necessario
-        run: |
-          sdkmanager --install "platform-tools"
-          sdkmanager --install "platforms;android-35"
-          sdkmanager --install "build-tools;35.0.0"
-
-      - name: Verificar arquivo do projeto
+      - name: Verificar projeto
         run: |
           test -f RamonBet-Android-GitHub.zip
           unzip -l RamonBet-Android-GitHub.zip
@@ -56,8 +54,7 @@ jobs:
 
       - name: Compilar RamonBet
         working-directory: RamonBet-Android
-        run: |
-          gradle --no-daemon --stacktrace clean assembleDebug
+        run: gradle --no-daemon --stacktrace clean assembleDebug
 
       - name: Verificar APK
         run: |
@@ -71,3 +68,4 @@ jobs:
           path: RamonBet-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
